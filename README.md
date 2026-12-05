@@ -7,7 +7,8 @@ handful of quality-of-life tweaks. Each part has its own toggle under
 **Tools → PocketBook Plus**, so you only turn on what you want.
 
 Tested on a PocketBook Verse Pro (PB634, firmware U634.6.10) with KOReader
-v2026.07.2. The plugin stays switched off on non-PocketBook devices.
+v2026.07.2 and on PocketBook Verse Pro Color (PB634K3, firmware U636k3.6.10)
+with KOReader v2026.07.2. The plugin stays switched off on non-PocketBook devices.
 
 ## Features
 
@@ -19,6 +20,11 @@ v2026.07.2. The plugin stays switched off on non-PocketBook devices.
 - **Power-off screen:** the cover of the book you're reading.
 - **Boot screen:** the last page you read, without menus or pop-ups.
 - In dark mode the firmware inverts the lock screen, just like its own.
+- Support for colored images. This is enabled by default if device is reported
+  by KOReader as having color screen, and disabled otherwise. This was tested
+  on PocketBook Verse Pro Color where it works only with **Power-off screen**,
+  while original firmware forces 16 shades of gray on all **Boot screen** and
+  **Sleep screen**.
 
 ### Library sync
 - Keeps the PocketBook library in step with KOReader: home-screen progress,

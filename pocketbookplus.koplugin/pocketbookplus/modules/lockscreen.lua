@@ -80,6 +80,7 @@ local function save(key, v) settings:save("lockscreen." .. key, v) end
 local function mode() return setting("mode", MODE_COVER) end
 local function progressBar() return setting("progress_bar", true) end
 local function powerOff() return setting("poweroff", true) end
+local function coloredImage() return setting("colored_image", Device:hasColorScreen()) end
 local function bootLogo() return setting("bootlogo", false) end
 -- "fit", "fill" or "stretch". The boolean `lockscreen.fill` is still read so
 -- settings saved before `scaling` existed keep their look.
@@ -98,6 +99,14 @@ end
 -- the two cancel: the lock screen always shows normal colours.
 local function firmwareDark()
     return PBConfig.get("screen_mode_inverted") == "1"
+end
+
+local function getPixelFormat()
+  if coloredImage() then
+    return Blitbuffer.TYPE_BBRGB24
+  else
+    return Blitbuffer.TYPE_BB8
+  end
 end
 
 -------------------------------------------------------------------------------
@@ -233,7 +242,7 @@ local function paintProgress(bb, w, h)
 end
 
 local function composeCover(w, h, with_progress)
-    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    local bb = Blitbuffer.new(w, h, getPixelFormat())
     bb:fill(Blitbuffer.COLOR_WHITE)
     if State.cover then
         blitImage(bb, State.cover, w, h)
@@ -293,7 +302,7 @@ local function composeCustom(w, h, path)
         logger.warn("PocketBookPlus lockscreen: could not read", path)
         return nil
     end
-    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    local bb = Blitbuffer.new(w, h, getPixelFormat())
     bb:fill(Blitbuffer.COLOR_WHITE)
     blitImage(bb, img, w, h)
     img:free()
@@ -319,7 +328,8 @@ local function writeImage(bb, path, orient, invert)
     if invert then bb:invertRect(0, 0, bb:getWidth(), bb:getHeight()) end
     -- Written aside and renamed, so the firmware never reads a half-written file.
     local tmp = path .. ".tmp"
-    local ok = bb:writeToFile(tmp, "bmp", 100, true)
+    -- Write colored image if such was requested
+    local ok = bb:writeToFile(tmp, "bmp", 100, not coloredImage())
     bb:free()
     if not ok or not os.rename(tmp, path) then
         os.remove(tmp)
@@ -485,7 +495,7 @@ local function capturePage(ctx)
     fb:setRotation(0)
     local w, h = fb:getWidth(), fb:getHeight()
     fb:setRotation(rotation)
-    local page = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    local page = Blitbuffer.new(w, h, getPixelFormat())
     page:setRotation(rotation)
     page:setInverse(inverse)
     page:fill(Blitbuffer.COLOR_WHITE)
@@ -518,7 +528,7 @@ local function writeBootImage(ctx, reason)
         local dump = capturePage(ctx)
         local hash = quickHash(dump)
         if hash == State.boot_hash then dump:free() return end
-        local written = dump:writeToFile(BOOT_IMAGE, "bmp", 100, true)
+        local written = dump:writeToFile(BOOT_IMAGE, "bmp", 100, not coloredImage())
         dump:free()
         if not written then return end
         pcall(Device.setAutoStandby, Device, false)
@@ -832,6 +842,15 @@ function LockScreen.menuItems(ctx)
                 save("poweroff", not powerOff())
                 setFirmwareLogo("offlogo", powerOff())
                 if powerOff() and inReader(ctx) then loadBook(ctx) writePowerOff("setting") end
+            end,
+        },
+        {
+            text = _("Use colored images"),
+            help_text = _([[Image would be stored and processed in RGB888 color format. Tested on PocketBook Verse Pro Color.]]),
+            checked_func = coloredImage,
+            callback = function()
+                save("colored_image", not coloredImage())
+                refresh(ctx, "setting")
             end,
         },
         {
